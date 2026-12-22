@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+  RECRUITER
+}
+
+enum DriveStatus {
+  OPEN
+  CLOSED
+  COMPLETED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  SHORTLISTED
+  INTERVIEW
+  SELECTED
+  REJECTED
+}
+
+model User {
+  id           String           @id @default(uuid())
+  name         String
+  email        String           @unique
+  passwordHash String
+  role         Role             @default(STUDENT)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  studentProfile StudentProfile?
+  createdDrives  PlacementDrive[] @relation("DriveCreator")
+  statusChanges  StatusAuditLog[] @relation("AuditActor")
+}
+
+model StudentProfile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  rollNo       String   @unique
+  branch       String
+  cgpa         Float
+  backlogs     Int      @default(0)
+  tenthScore   Float
+  twelfthScore Float
+  resumeUrl    String?
+  isVerified   Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+}
+
+model PlacementDrive {
+  id              String      @id @default(uuid())
+  company         String
+  roleTitle       String
+  description     String?
+  packageLpa      Float
+  minCgpa         Float       @default(0)
+  allowedBranches String      @default("") // e.g. "CSE,IT,BCA"
+  maxBacklogs     Int         @default(0)
+  minTenth        Float       @default(0)
+  minTwelfth      Float       @default(0)
+  deadline        DateTime?
+  status          DriveStatus @default(OPEN)
+  createdById     String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  createdBy    User          @relation("DriveCreator", fields: [createdById], references: [id])
+  applications Application[]
+}
+
+model Application {
+  id        String            @id @default(uuid())
+  driveId   String
+  studentId String
+  status    ApplicationStatus @default(APPLIED)
+  appliedAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  drive     PlacementDrive   @relation(fields: [driveId], references: [id], onDelete: Cascade)
+  student   StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  auditLogs StatusAuditLog[]
+
+  @@unique([driveId, studentId])
+}
+
+model StatusAuditLog {
+  id            String             @id @default(uuid())
+  applicationId String
+  oldStatus     ApplicationStatus?
+  newStatus     ApplicationStatus
+  changedById   String
+  note          String?
+  changedAt     DateTime           @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  changedBy   User        @relation("AuditActor", fields: [changedById], references: [id])
+}
