@@ -59,7 +59,7 @@ router.post('/', requireAuth, requireRole('ADMIN', 'RECRUITER'), async (req, res
         description,
         packageLpa: Number(packageLpa),
         minCgpa: Number(minCgpa || 0),
-        allowedBranches: Array.isArray(allowedBranches) ? allowedBranches : [],
+        allowedBranches,
         maxBacklogs: Number(maxBacklogs || 0),
         minTenth: Number(minTenth || 0),
         minTwelfth: Number(minTwelfth || 0),
